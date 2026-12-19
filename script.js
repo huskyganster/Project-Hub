@@ -144,8 +144,10 @@
     const lit = Math.floor(mp * words.length * 1.05);
     words.forEach((w, i) => { const on = i < lit; w.classList.toggle('lit', on); w.classList.toggle('hot', on && w.classList.contains('hot-able')); });
   }
-  addEventListener('scroll', onScroll, { passive: true });
-  addEventListener('resize', onScroll, { passive: true });
+  let scrollQueued = false;
+  const queueScroll = () => { if (scrollQueued) return; scrollQueued = true; requestAnimationFrame(() => { scrollQueued = false; onScroll(); }); };
+  addEventListener('scroll', queueScroll, { passive: true });
+  addEventListener('resize', queueScroll, { passive: true });
   onScroll();
 
   /* ---------- cursor, magnetic, hover preview ---------- */

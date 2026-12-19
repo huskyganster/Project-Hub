@@ -39,7 +39,9 @@ const tick = () => new Promise(r => requestAnimationFrame(() => r()));
     canvas.remove();
     return fire('world:fail');
   }
-  const DPR = Math.min(devicePixelRatio || 1, mobile ? 1.5 : 1.75);
+  // Render resolution. Starts modest and drops automatically if frames get slow (see adaptive quality below).
+  const MAX_DPR = Math.min(devicePixelRatio || 1, mobile ? 1.1 : 1.25);
+  let DPR = MAX_DPR;
   renderer.setPixelRatio(DPR);
   renderer.setSize(innerWidth, innerHeight, false);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -106,7 +108,7 @@ const tick = () => new Promise(r => requestAnimationFrame(() => r()));
   const coreMat = new THREE.MeshPhysicalMaterial({
     color: 0x10181a, metalness: 1, roughness: .07,
     iridescence: 1, iridescenceIOR: 1.75, iridescenceThicknessRange: [120, 780],
-    clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.9
+    envMapIntensity: 2.1
   });
   coreMat.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, coreU);
@@ -140,7 +142,7 @@ const tick = () => new Promise(r => requestAnimationFrame(() => r()));
   };
   const core = new THREE.Group();
   scene.add(core);
-  const blob = new THREE.Mesh(new THREE.IcosahedronGeometry(1.15, mobile ? 40 : 72), coreMat);
+  const blob = new THREE.Mesh(new THREE.IcosahedronGeometry(1.15, mobile ? 22 : 36), coreMat);
   core.add(blob);
 
   // inner glow halo (camera-facing)
@@ -193,7 +195,7 @@ const tick = () => new Promise(r => requestAnimationFrame(() => r()));
   await tick();
 
   /* ---------- bokeh particle field ---------- */
-  const COUNT = mobile ? 1100 : 2800;
+  const COUNT = mobile ? 700 : 1500;
   const pGeo = new THREE.BufferGeometry();
   const pPos = new Float32Array(COUNT * 3), pScale = new Float32Array(COUNT), pSeed = new Float32Array(COUNT), pCol = new Float32Array(COUNT * 3);
   const palette = [new THREE.Color(0x3ff3d0), new THREE.Color(0xc5fa55), new THREE.Color(0xd8fff2), new THREE.Color(0x59d8ff), new THREE.Color(0x9fe870)];
@@ -229,7 +231,7 @@ const tick = () => new Promise(r => requestAnimationFrame(() => r()));
         float depth = -mv.z;
         float coc = abs(depth - uFocus);
         vBokeh = clamp(coc / 9., 0., 1.);
-        gl_PointSize = min(aScale * uPixel * (10. + coc * 10.) / max(depth, .5), 90. * uPixel);
+        gl_PointSize = min(aScale * uPixel * (10. + coc * 10.) / max(depth, .5), 44. * uPixel);
         float tw = .55 + .45 * sin(uTime * (.6 + aSeed) + aSeed * 40.);
         vAlpha = tw * smoothstep(48., 8., depth) * smoothstep(.3, 2.5, depth) * (1. - vBokeh * .55);
         vColor = aColor;
@@ -255,7 +257,8 @@ const tick = () => new Promise(r => requestAnimationFrame(() => r()));
   composer.setPixelRatio(DPR);
   composer.setSize(innerWidth, innerHeight);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), mobile ? .6 : .72, .6, .7);
+  // Bloom works at half resolution — it's a blur, nobody can tell, and it's ~4x cheaper.
+  const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), mobile ? .6 : .72, .6, .7);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
   const finish = new ShaderPass({
@@ -329,9 +332,23 @@ const tick = () => new Promise(r => requestAnimationFrame(() => r()));
   function resize() {
     const w = innerWidth, h = innerHeight;
     camera.aspect = w / h; camera.updateProjectionMatrix();
-    renderer.setSize(w, h, false); composer.setSize(w, h); bloom.resolution.set(w, h);
+    renderer.setPixelRatio(DPR); composer.setPixelRatio(DPR);
+    renderer.setSize(w, h, false); composer.setSize(w, h); bloom.setSize(w * DPR / 2, h * DPR / 2);
+    pU.uPixel.value = DPR;
+  }
+
+  /* ---------- adaptive quality: if frames are slow, lower the render resolution ---------- */
+  let slowFrames = 0, sampled = 0, sumDt = 0;
+  function adapt(dt) {
+    sampled++; sumDt += dt;
+    if (sampled < 45) return;
+    const avg = sumDt / sampled; sampled = 0; sumDt = 0;
+    if (avg > 1 / 50) slowFrames++; else slowFrames = Math.max(0, slowFrames - 1);
+    if (slowFrames >= 2 && DPR > .6) { DPR = Math.max(.6, +(DPR - .15).toFixed(2)); slowFrames = 0; resize(); }
+    else if (slowFrames >= 2 && bloom.enabled) { bloom.enabled = false; slowFrames = 0; }
   }
   addEventListener('resize', resize, { passive: true });
+  resize(); // applies half-res bloom from the start
 
   // warm up shaders so the first visible frame doesn't stutter
   try { renderer.compile(scene, camera); } catch { }
@@ -344,13 +361,14 @@ const tick = () => new Promise(r => requestAnimationFrame(() => r()));
 
   /* ---------- loop ---------- */
   const clock = new THREE.Clock();
-  let time = 0;
+  let time = 0, frameNo = 0;
   const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
   function frame() {
     requestAnimationFrame(frame);
     const dt = Math.min(clock.getDelta(), .05);
     if (site.classList.contains('is-hidden')) return; // boot intro is on top — don't burn GPU
     time += dt * (reduce ? .15 : 1);
+    if (++frameNo > 90) adapt(dt); // skip warm-up frames
 
     const tgt = targetState();
     const aspect = innerWidth / innerHeight;
