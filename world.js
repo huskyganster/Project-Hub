@@ -277,7 +277,7 @@ const tick = () => new Promise(r => requestAnimationFrame(() => r()));
 
   /* ---------- scroll choreography ---------- */
   const STATES = {
-    intro:     { x: 0,    y: .35, z: 0,  s: 1,    camZ: 9,   tint: 0,  spin: 0 },
+    intro:     { x: 0,    y: .3,  z: 0,  s: 1.3,  camZ: 9,   tint: 0,  spin: 0 },
     manifesto: { x: 2.6,  y: 0,   z: -1, s: .85,  camZ: 10,  tint: .3, spin: 1 },
     work:      { x: -3.2, y: .3,  z: -3, s: .7,   camZ: 10,  tint: 1,  spin: 2 },
     next:      { x: 3.0,  y: -.2, z: -2, s: .75,  camZ: 10,  tint: .5, spin: 3 },

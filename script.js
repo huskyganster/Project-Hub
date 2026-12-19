@@ -85,6 +85,8 @@
     if (el.children.length) return; // only plain-text nodes
     el._scr = true;
     const start = performance.now();
+    // Safety net: if animation frames stall (background tab etc.), always land on the real text.
+    setTimeout(() => { if (el._scr) { el.textContent = target; el._scr = false; } }, duration + 400);
     const tick = now => {
       const t = Math.min(1, (now - start) / duration);
       const reveal = Math.floor(t * target.length);
@@ -93,6 +95,7 @@
         const ch = target[i];
         out += i < reveal || ch === ' ' ? ch : glyphs[(Math.random() * glyphs.length) | 0];
       }
+      if (!el._scr) return; // safety net already finished it
       el.textContent = out;
       if (t < 1) requestAnimationFrame(tick); else { el.textContent = target; el._scr = false; }
     };

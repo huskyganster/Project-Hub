@@ -12,27 +12,25 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&family=IBM+Plex+Mono:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
-  <link rel="stylesheet" href="boot.css" />
+  <link rel="stylesheet" href="style.css?v=4.1" />
+  <link rel="stylesheet" href="boot.css?v=4.1" />
   <script type="importmap">
     { "imports": {
       "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
       "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
     } }
   </script>
-  <script defer src="projects.js"></script>
-  <script defer src="script.js"></script>
-  <script defer src="boot.js"></script>
-  <script type="module" src="world.js"></script>
+  <script defer src="projects.js?v=4.1"></script>
+  <script defer src="script.js?v=4.1"></script>
+  <script defer src="boot.js?v=4.1"></script>
+  <script type="module" src="world.js?v=4.1"></script>
 </head>
 <body>
   <!-- The boot sequence is a website animation, not a real OS crash, reboot, or executable download. -->
   <div id="boot" class="boot" hidden aria-label="Interactive PROJECT HUB boot sequence">
     <div id="terminal-screen" class="terminal-screen boot-screen">
       <div class="terminal-topbar"><span>GNU/HUSKY TERMINAL <span class="term-version">v3.0</span></span><span class="terminal-top-status">SESSION: INTERACTIVE <span class="blink-square">■</span></span></div>
-      <div id="terminal-interaction" class="terminal-interaction" role="button" tabindex="0" aria-label="Press any key or tap to generate terminal code">
-        <pre class="terminal-code" id="terminal-code" aria-hidden="true"></pre><span class="terminal-cursor" id="terminal-cursor" aria-hidden="true">█</span>
-      </div>
+      <div id="terminal-interaction" class="terminal-interaction" role="button" tabindex="0" aria-label="Press any key or tap to generate terminal code"><pre class="terminal-code" id="terminal-code" aria-hidden="true"></pre><span class="terminal-cursor" id="terminal-cursor" aria-hidden="true">█</span></div>
       <div class="terminal-bottom"><div class="terminal-commands"><span><mark>CTRL+H</mark> Help?</span><span><mark>CTRL+M</mark> Menu</span><span>HUSKYGANSTER</span></div><div id="terminal-progress">0% / MODULE IMPORT</div></div>
       <div class="terminal-ready" id="terminal-ready" hidden><span>▸ IMPORT COMPLETE — READY TO EXECUTE</span><button class="terminal-execute" type="button" id="execute-button">PRESS ENTER / EXECUTE ↵</button></div>
       <div id="idle-hint" class="idle-hint" role="status" aria-live="polite" hidden><div class="hint-title"><span class="hint-led"></span>SYSTEM MESSAGE <button type="button" id="hint-dismiss" aria-label="Dismiss instructions">×</button></div><p id="hint-copy">Press any key to begin importing PROJECT//HUB.</p><small>Input is simulated. No real commands are executed.</small></div>
